@@ -1,44 +1,23 @@
 # Сергей Остапчук, 46-я когорта — Финальный проект. Инженер по тестированию расширенный
-import requests
-import pytest
 
-BASE_URL = "https://58dc0e5f-847b-4c12-a100-da4015fcc53e.serverhub.praktikum-services.ru"
+from tests.api_client import OrderApiClient
+from tests.data import ORDER_PAYLOAD
 
 
 class TestOrderAPI:
-    def test_create_and_get_order(self):
-        # Шаг 1: Создать заказ
-        order_payload = {
-            "firstName": "Иван",
-            "lastName": "Иванов",
-            "address": "ул. Тестовая, д. 1",
-            "metroStation": 1,
-            "phone": "+79999999999",
-            "rentTime": 1,
-            "deliveryDate": "2026-08-25",
-            "comment": "Автотест",
-            "color": ["BLACK"]
-        }
-        
-        print("\n1. Создаём заказ...")
-        response_create = requests.post(
-            f"{BASE_URL}/api/v1/orders",
-            json=order_payload,
-            headers={"Content-Type": "application/json"}
-        )
-        
-        assert response_create.status_code == 201
-        track_number = response_create.json()["track"]
-        print(f"✅ Трек-номер: {track_number}")
-        
-        # Шаг 2: Получить заказ по треку
-        print(f"2. Получаем заказ...")
-        response_get = requests.get(f"{BASE_URL}/api/v1/orders?track={track_number}")
-        
-        # Шаг 3: Проверить код 200
-        assert response_get.status_code == 200
-        print("✅ Тест пройден!")
+    def setup_method(self):
+        self.client = OrderApiClient()
 
+    def test_create_order(self):
+        """Создание заказа возвращает статус 201."""
+        response = self.client.create_order(ORDER_PAYLOAD)
 
-if __name__ == "__main__":
-    pytest.main([__file__, "-v", "-s"])
+        assert response.status_code == 201
+
+    def test_get_order_by_track(self):
+        """Получение заказа по треку возвращает статус 200."""
+        track = self.client.create_order(ORDER_PAYLOAD).json()["track"]
+
+        response = self.client.get_order_by_track(track)
+
+        assert response.status_code == 200
